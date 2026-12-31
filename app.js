@@ -19,6 +19,8 @@ let attempts = 0;
 let correct = 0;
 let hints = 0;
 let moveHistory = [];
+let loadingPuzzle = false;
+const seenPuzzleIds = new Set();
 
 function squareName(file, rank) { return 'abcdefgh'[file] + (8-rank); }
 function render() {
@@ -79,12 +81,15 @@ function makePlayerMove(move) {
   if (solutionIndex >= puzzle.solution.length) {
     solved=true; attempts++; correct++; setStatus('Excellent! Puzzle solved.','good'); updateScore(); render(); return;
   }
-  // Apply the opponent's forced reply from the puzzle solution, then wait for the next player move.
+  // Lichess solution lines alternate between the player's move and the forced reply.
   const reply = puzzle.solution[solutionIndex];
   const from=reply.slice(0,2), to=reply.slice(2,4), promotion=reply[4]||'q';
   const response = game.move({from,to,promotion});
   if (!response) { setStatus('Puzzle line could not be replayed. Try another puzzle.','bad'); render(); return; }
   solutionIndex++;
+  if (solutionIndex >= puzzle.solution.length) {
+    solved=true; attempts++; correct++; setStatus('Excellent! Puzzle solved.','good'); updateScore(); render(); return;
+  }
   setStatus('Good move. Find the next move.','good'); render();
 }
 function resetPuzzle(data) {
@@ -96,6 +101,55 @@ function resetPuzzle(data) {
   $('sourceLink').href=data.source || 'https://lichess.org/training';
   $('hintBtn').disabled=false; $('solutionBtn').disabled=false;
   setStatus('Find the best move.'); render();
+}
+function normaliseLichessPuzzle(data) {
+  // Lichess puzzle endpoints wrap the puzzle metadata in a `puzzle` object.
+  const p = data?.puzzle || data;
+  if (!p?.fen || !Array.isArray(p.solution) || !p.solution.length) {
+    throw new Error('Lichess returned incomplete puzzle data.');
+  }
+  const id = p.id || p.puzzleId || 'unknown';
+  return {
+    title: `Lichess puzzle · ${id}`,
+    id,
+    rating: p.rating,
+    themes: Array.isArray(p.themes) ? p.themes : [],
+    fen: p.fen,
+    solution: p.solution,
+    source: `https://lichess.org/training/${id}`
+  };
+}
+async function fetchLichessPuzzle(url, label) {
+  if (loadingPuzzle) return;
+  loadingPuzzle=true;
+  $('dailyBtn').disabled=true; $('nextBtn').disabled=true;
+  setStatus(`Connecting to Lichess · ${label}…`);
+  try {
+    const response=await fetch(url, {headers:{'Accept':'application/json'}, cache:'no-store'});
+    if (!response.ok) throw new Error(`Lichess returned HTTP ${response.status}`);
+    const data=await response.json();
+    const next=normaliseLichessPuzzle(data);
+    if (next.id && seenPuzzleIds.has(next.id)) {
+      setStatus('Lichess returned a puzzle already seen in this session. Tap Next puzzle again.');
+      return;
+    }
+    if (next.id) seenPuzzleIds.add(next.id);
+    resetPuzzle(next);
+    setStatus(`${label} loaded. Find the best move.`, 'good');
+  } catch (error) {
+    setStatus(`Could not load puzzle: ${error.message}. Check your connection or try again.`, 'bad');
+  } finally {
+    loadingPuzzle=false; $('dailyBtn').disabled=false; $('nextBtn').disabled=false;
+  }
+}
+async function loadDaily() {
+  await fetchLichessPuzzle('https://lichess.org/api/puzzle/daily', 'Lichess daily puzzle');
+}
+async function loadNextPuzzle() {
+  const theme = $('themeSelect').value;
+  const url = new URL('https://lichess.org/api/puzzle/next');
+  if (theme !== 'any') url.searchParams.set('angle', theme);
+  await fetchLichessPuzzle(url.toString(), theme === 'any' ? 'Random Lichess puzzle' : `${theme} puzzle`);
 }
 function showHint() {
   if (solved || revealed) return;
@@ -111,24 +165,9 @@ function showSolution() {
   setStatus(`Solution: ${puzzle.solution.join(' → ')}. Load another puzzle to continue.`);
   updateScore(); $('solutionBtn').disabled=true; render();
 }
-async function loadDaily() {
-  $('dailyBtn').disabled=true; setStatus('Connecting to Lichess…');
-  try {
-    const response=await fetch('https://lichess.org/api/puzzle/daily',{headers:{'Accept':'application/json'}});
-    if (!response.ok) throw new Error(`Lichess returned ${response.status}`);
-    const data=await response.json();
-    const p=data.puzzle;
-    if (!p?.fen || !Array.isArray(p.solution) || !p.solution.length) throw new Error('Puzzle data was incomplete.');
-    const title=`Lichess daily · ${p.id}`;
-    resetPuzzle({title,rating:p.rating,themes:p.themes,fen:p.fen,solution:p.solution,source:`https://lichess.org/training/${p.id}`});
-    setStatus('Daily puzzle loaded. Find the best move.');
-  } catch (error) {
-    setStatus(`Could not load Lichess puzzle: ${error.message}. Try the sample puzzle.`, 'bad');
-  } finally { $('dailyBtn').disabled=false; }
-}
 $('dailyBtn').addEventListener('click',loadDaily);
 $('sampleBtn').addEventListener('click',()=>resetPuzzle(sample));
 $('hintBtn').addEventListener('click',showHint);
 $('solutionBtn').addEventListener('click',showSolution);
-$('nextBtn').addEventListener('click',()=>{resetPuzzle(sample);setStatus('Sample puzzle restarted. Load the Lichess daily puzzle for a real puzzle.');});
+$('nextBtn').addEventListener('click',loadNextPuzzle);
 resetPuzzle(sample); updateScore();

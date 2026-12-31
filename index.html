@@ -45,9 +45,23 @@
           <div class="side-actions">
             <button id="hintBtn" class="button secondary full">Show hint</button>
             <button id="solutionBtn" class="button ghost full">Show solution</button>
-            <button id="nextBtn" class="button primary full">Next puzzle →</button>
+            <label class="filter-label" for="themeSelect">PUZZLE THEME</label>
+            <select id="themeSelect" class="theme-select" aria-label="Choose a Lichess puzzle theme">
+              <option value="any">Any theme</option>
+              <option value="fork">Fork</option>
+              <option value="pin">Pin</option>
+              <option value="mate">Checkmate</option>
+              <option value="sacrifice">Sacrifice</option>
+              <option value="discoveredAttack">Discovered attack</option>
+              <option value="deflection">Deflection</option>
+              <option value="endgame">Endgame</option>
+              <option value="hangingPiece">Hanging piece</option>
+              <option value="interference">Interference</option>
+              <option value="skewer">Skewer</option>
+            </select>
+            <button id="nextBtn" class="button primary full">Load next Lichess puzzle →</button>
           </div>
-          <div class="progress-box"><div class="progress-top"><span>Your session</span><strong id="scoreText">0 solved · 0 tried</strong></div><div class="progress-track"><div id="progressFill"></div></div><p class="small-note">Progress is stored only in this browser for this prototype.</p></div>
+          <div class="progress-box"><div class="progress-top"><span>Your session</span><strong id="scoreText">0 solved · 0 tried</strong></div><div class="progress-track"><div id="progressFill"></div></div><p class="small-note">Session progress is currently held in memory and resets when you reload.</p></div>
           <a class="source-link" id="sourceLink" href="https://lichess.org/training" target="_blank" rel="noreferrer">Explore puzzles on Lichess ↗</a>
         </aside>
       </div>
@@ -55,7 +69,7 @@
 
     <section class="feature-row" id="about">
       <article><span class="feature-icon">♟</span><h3>Practice</h3><p>Solve a puzzle on an interactive board and receive immediate feedback.</p></article>
-      <article><span class="feature-icon">⌕</span><h3>Discover</h3><p>Load the Lichess daily puzzle and explore its tactical theme.</p></article>
+      <article><span class="feature-icon">⌕</span><h3>Discover</h3><p>Load daily puzzles or request new Lichess puzzles by tactical theme.</p></article>
       <article><span class="feature-icon">↗</span><h3>Improve</h3><p>Build a record of attempts. Later versions will add adaptive training and original puzzle generation.</p></article>
     </section>
 

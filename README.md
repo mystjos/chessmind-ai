@@ -1,43 +1,37 @@
 # ChessMind AI
 
-An early, browser-only open-source chess puzzle trainer. No Python installation or backend is required for this prototype.
+An open-source, browser-based chess puzzle trainer. No Python installation or server is required to run the static website.
+
+## Live website
+
+https://mystjos.github.io/chessmind-ai/
+
+## Features in v0.2
+
+- Interactive chessboard and move validation using chess.js.
+- Load the Lichess daily puzzle.
+- Request a new Lichess puzzle, optionally filtered by tactical theme (fork, pin, mate, sacrifice, endgame, and more).
+- Show hints and solutions.
+- Basic in-session solve statistics.
 
 ## Run locally
 
-Because the app uses JavaScript ES modules, open it through a local static web server rather than double-clicking `index.html`:
+Open `index.html` in a modern browser with an internet connection. The app imports chess.js from jsDelivr and retrieves puzzles from the Lichess API.
 
-1. Download or clone this repository.
-2. Open the folder in Visual Studio Code.
-3. Install the **Live Server** extension, or use any static web server.
-4. Start the server and open the displayed local URL.
+## Publish with GitHub Pages
 
-You can also publish the files to GitHub Pages.
+Repository Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
 
-## Features in v0.1
+## Lichess data and attribution
 
-- Interactive chessboard with legal moves (powered by chess.js).
-- Sample puzzle for testing.
-- Load the Lichess daily puzzle through the public Lichess API.
-- Puzzle hints and solution reveal.
-- Basic session score.
-- Responsive desktop and mobile layout.
-
-## Planned features
-
-- A larger puzzle library and theme/rating filters.
-- Stockfish WebAssembly analysis.
-- Candidate-puzzle generation from legally replayed games.
-- Puzzle validation and difficulty estimation.
-- Adaptive training and local progress profiles.
-
-## Data and attribution
-
-Lichess provides a public API and a public-domain puzzle database. This project is independent and is not affiliated with or endorsed by Lichess. Puzzle data loaded from Lichess remains attributable to its source. Follow Lichess API usage guidance and rate limits; do not scrape the website.
+ChessMind AI uses the public Lichess puzzle API. Puzzle data is provided by Lichess. The complete Lichess puzzle database is also available as a downloadable CSV export from https://database.lichess.org/#puzzles and is released into the public domain (CC0). This static browser version requests puzzles from the API; it does **not** download or locally index the entire multi-million-row CSV database.
 
 - Lichess API: https://lichess.org/api
 - Lichess puzzle database: https://database.lichess.org/#puzzles
-- chess.js: https://github.com/jhlywa/chess.js
+- Lichess puzzle themes: https://lichess.org/training/themes
 
-## License
+Please use Lichess services responsibly and respect their API usage guidance. Network access is required for live puzzles.
 
-The ChessMind AI source code is released under the MIT License. This license applies to this repository's original code, not third-party libraries or external puzzle data.
+## Licence
+
+The ChessMind AI source code is provided under the MIT License. Third-party dependencies and puzzle data retain their own licences and terms.
