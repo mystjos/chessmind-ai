@@ -1,12 +1,20 @@
 # ChessMind AI
 
+**Current release: v0.2.2**
+
 An open-source, browser-based chess puzzle trainer. No Python installation or server is required to run the static website.
 
 ## Live website
 
 https://mystjos.github.io/chessmind-ai/
 
-## Features in v0.2.1
+## Features in v0.2.2
+
+- Persistent version badge in the site header and footer.
+- Release history section showing v0.1, v0.2, v0.2.1 and v0.2.2.
+- Direct link to the GitHub commit history.
+
+## Features retained from v0.2.1
 
 - Interactive chessboard and move validation using chess.js.
 - Load the Lichess daily puzzle.

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ChessMind AI — an open-source chess puzzle trainer powered by public Lichess puzzles.">
   <meta name="theme-color" content="#111827">
-  <title>ChessMind AI — Chess Puzzle Trainer</title>
+  <title>ChessMind AI v0.2.2 — Chess Puzzle Trainer</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span><span class="version-pill">v0.2.1</span></a>
-    <nav><a href="#trainer">Puzzle trainer</a><a href="#about">About</a><a href="https://github.com/" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span><span class="version-pill" aria-label="Application version 0.2.2">v0.2.2</span></a>
+    <nav><a href="#trainer">Puzzle trainer</a><a href="#about">About</a><a href="#releases">Releases</a><a href="https://github.com/mystjos/chessmind-ai" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
   </header>
 
   <main class="layout" id="trainer">
@@ -72,7 +72,18 @@
       <article><span class="feature-icon">↗</span><h3>Improve</h3><p>Build a record of attempts. Later versions will add adaptive training and original puzzle generation.</p></article>
     </section>
 
-    <footer><span>ChessMind AI · v0.2.1 · Tactical theme selection</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
+    <section class="release-card" id="releases" aria-labelledby="releaseTitle">
+      <div class="release-heading"><div><div class="eyebrow">PROJECT VERSION</div><h2 id="releaseTitle">Release history</h2></div><span class="version-pill large-version">CURRENT · v0.2.2</span></div>
+      <ol class="release-list">
+        <li><strong>v0.2.2</strong><span>Visible version badge in the header, About section, browser title and release history.</span></li>
+        <li><strong>v0.2.1</strong><span>Eight selectable Lichess tactical themes.</span></li>
+        <li><strong>v0.2</strong><span>Lichess puzzle API integration and puzzle metadata.</span></li>
+        <li><strong>v0.1</strong><span>First browser-based chess puzzle trainer prototype.</span></li>
+      </ol>
+      <p class="release-source">See the <a href="https://github.com/mystjos/chessmind-ai/commits/main/" target="_blank" rel="noreferrer">GitHub commit history ↗</a> for source changes.</p>
+    </section>
+
+    <footer><span>ChessMind AI · <strong>v0.2.2</strong> · Version and release history</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>
