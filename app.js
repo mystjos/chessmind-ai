@@ -285,10 +285,28 @@ function resetPuzzle(data) {
 
 function getPuzzleFen(data) {
   const p = data?.puzzle || data;
-  // The Lichess API's puzzle.fen is the position presented to the solver.
-  // `lastMove` is descriptive metadata; do not apply it again to this FEN.
-  if (typeof p?.fen === 'string' && p.fen.trim()) return p.fen;
-  throw new Error('Lichess response did not include the puzzle FEN.');
+  if (typeof p?.fen !== 'string' || !p.fen.trim()) {
+    throw new Error('Lichess response did not include the puzzle FEN.');
+  }
+
+  // Important: Lichess puzzle.fen is the position BEFORE the opponent's
+  // setup move. `lastMove` is that setup move in UCI notation. Apply it so
+  // the board shown to the learner is the actual puzzle position.
+  if (typeof p.lastMove !== 'string' || p.lastMove.length < 4) {
+    throw new Error('Lichess response did not include a valid puzzle lastMove.');
+  }
+
+  const setup = new Chess(p.fen);
+  const uciMove = p.lastMove;
+  const played = setup.move({
+    from: uciMove.slice(0, 2),
+    to: uciMove.slice(2, 4),
+    promotion: uciMove[4] || 'q'
+  });
+  if (!played) {
+    throw new Error(`Could not apply Lichess setup move ${uciMove} to its FEN.`);
+  }
+  return setup.fen();
 }
 
 function normaliseLichessPuzzle(data) {
@@ -353,8 +371,8 @@ async function loadNextPuzzle() {
 }
 
 function prepareMateInOne(data) {
-  // Lichess puzzle positions are already the player's turn. The solution
-  // for a mateIn1 puzzle is one UCI move, which must immediately checkmate.
+  // getPuzzleFen() has already applied Lichess's opponent setup move.
+  // A Mate in 1 puzzle must have one player move that immediately checkmates.
   if (!Array.isArray(data.solution) || data.solution.length !== 1) return false;
   try {
     const test = new Chess(data.fen);
