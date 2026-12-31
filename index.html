@@ -10,7 +10,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span></a>
+    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span><span class="version-pill">v0.2.1</span></a>
     <nav><a href="#trainer">Puzzle trainer</a><a href="#about">About</a><a href="https://github.com/" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
   </header>
 
@@ -45,9 +45,9 @@
           <div class="side-actions">
             <button id="hintBtn" class="button secondary full">Show hint</button>
             <button id="solutionBtn" class="button ghost full">Show solution</button>
-            <label class="filter-label" for="themeSelect">PUZZLE THEME</label>
-            <select id="themeSelect" class="theme-select" aria-label="Choose a Lichess puzzle theme">
-              <option value="any">Any theme</option>
+            <label class="filter-label" for="themeSelect">CHOOSE FROM 8 POPULAR TACTICAL THEMES</label>
+            <select id="themeSelect" class="theme-select" aria-label="Choose one of eight popular Lichess puzzle themes">
+              <option value="any">Any theme — mixed practice</option>
               <option value="fork">Fork</option>
               <option value="pin">Pin</option>
               <option value="mate">Checkmate</option>
@@ -56,9 +56,8 @@
               <option value="deflection">Deflection</option>
               <option value="endgame">Endgame</option>
               <option value="hangingPiece">Hanging piece</option>
-              <option value="interference">Interference</option>
-              <option value="skewer">Skewer</option>
             </select>
+            <p class="small-note theme-note">Choose a theme, then tap “Load next Lichess puzzle”.</p>
             <button id="nextBtn" class="button primary full">Load next Lichess puzzle →</button>
           </div>
           <div class="progress-box"><div class="progress-top"><span>Your session</span><strong id="scoreText">0 solved · 0 tried</strong></div><div class="progress-track"><div id="progressFill"></div></div><p class="small-note">Session progress is currently held in memory and resets when you reload.</p></div>
@@ -73,7 +72,7 @@
       <article><span class="feature-icon">↗</span><h3>Improve</h3><p>Build a record of attempts. Later versions will add adaptive training and original puzzle generation.</p></article>
     </section>
 
-    <footer><span>ChessMind AI · Early prototype</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
+    <footer><span>ChessMind AI · v0.2.1 · Tactical theme selection</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

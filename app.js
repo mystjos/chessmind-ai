@@ -92,11 +92,21 @@ function makePlayerMove(move) {
   }
   setStatus('Good move. Find the next move.','good'); render();
 }
+function formatTheme(theme) {
+  const labels = {
+    fork: 'Fork', pin: 'Pin', mate: 'Checkmate', sacrifice: 'Sacrifice',
+    discoveredAttack: 'Discovered attack', deflection: 'Deflection',
+    endgame: 'Endgame', hangingPiece: 'Hanging piece', mateIn1: 'Mate in 1',
+    mateIn2: 'Mate in 2', crushing: 'Crushing', advantage: 'Advantage'
+  };
+  return labels[theme] || theme.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+}
+
 function resetPuzzle(data) {
   puzzle=data; game=new Chess(data.fen); solutionIndex=0; selected=null; solved=false; revealed=false; moveHistory=[];
   $('puzzleTitle').textContent=data.title || 'Lichess puzzle';
   $('ratingPill').textContent=data.rating ? `${data.rating} RATING` : 'PUZZLE';
-  $('themeText').textContent=(data.themes||['Tactics']).slice(0,2).join(', ');
+  $('themeText').textContent=(data.themes||['Tactics']).slice(0,2).map(formatTheme).join(', ');
   $('difficultyText').textContent=data.rating ? (data.rating<1200?'Beginner':data.rating<1800?'Intermediate':'Advanced') : 'Unrated';
   $('sourceLink').href=data.source || 'https://lichess.org/training';
   $('hintBtn').disabled=false; $('solutionBtn').disabled=false;
@@ -149,7 +159,8 @@ async function loadNextPuzzle() {
   const theme = $('themeSelect').value;
   const url = new URL('https://lichess.org/api/puzzle/next');
   if (theme !== 'any') url.searchParams.set('angle', theme);
-  await fetchLichessPuzzle(url.toString(), theme === 'any' ? 'Random Lichess puzzle' : `${theme} puzzle`);
+  const label = theme === 'any' ? 'Random Lichess puzzle' : `${formatTheme(theme)} puzzle`;
+  await fetchLichessPuzzle(url.toString(), label);
 }
 function showHint() {
   if (solved || revealed) return;

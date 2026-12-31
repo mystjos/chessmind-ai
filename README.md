@@ -6,11 +6,12 @@ An open-source, browser-based chess puzzle trainer. No Python installation or se
 
 https://mystjos.github.io/chessmind-ai/
 
-## Features in v0.2
+## Features in v0.2.1
 
 - Interactive chessboard and move validation using chess.js.
 - Load the Lichess daily puzzle.
-- Request a new Lichess puzzle, optionally filtered by tactical theme (fork, pin, mate, sacrifice, endgame, and more).
+- Request a new Lichess puzzle filtered by one of eight popular themes: fork, pin, checkmate, sacrifice, discovered attack, deflection, endgame, or hanging piece.
+- See the app version (v0.2.1) in the header and footer.
 - Show hints and solutions.
 - Basic in-session solve statistics.
 
