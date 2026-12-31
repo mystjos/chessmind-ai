@@ -4,77 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="Solve 100 verified Mate in 1 chess puzzles from the public Lichess puzzle service.">
-  <title>ChessMind AI v0.4.0 — Mate in 1 Challenge</title>
+  <meta name="description" content="ChessMind AI puzzle display test using public Lichess Mate in 1 puzzles.">
+  <title>ChessMind AI v0.5.0 — Puzzle Display Test</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="app-shell">
+  <main class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="ChessMind AI home">
-        <span class="brand-icon">♞</span>
-        <span>ChessMind <strong>AI</strong></span>
-      </a>
-      <span class="version">v0.4.0</span>
+      <a class="brand" href="./"><span class="brand-icon">♞</span><span>ChessMind <b>AI</b></span></a>
+      <span class="version">v0.5.0</span>
     </header>
 
-    <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">ONE GOAL · 100 PUZZLES</p>
-      <h1 id="page-title">Mate in 1 Challenge</h1>
-      <p class="intro-copy">Find the one move that checkmates. Solve 100 different puzzles from the public Lichess puzzle service.</p>
+    <section class="intro">
+      <p class="eyebrow">DISPLAY TEST · STEP 1</p>
+      <h1>Load a real chess puzzle.</h1>
+      <p>For now, ChessMind only fetches a Lichess puzzle and displays its exact position. It does not check answers, move pieces, or update challenge scores.</p>
     </section>
 
-    <section class="challenge-card" aria-label="Mate in 1 puzzle challenge">
-      <div class="challenge-head">
-        <div>
-          <p class="eyebrow">YOUR PROGRESS</p>
-          <div class="progress-number" id="progress-text">0 <span>/ 100 solved</span></div>
-        </div>
-        <div class="progress-ring" aria-hidden="true"><span id="progress-percent">0%</span></div>
-      </div>
-      <div class="progress-track" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
-        <span id="progress-fill"></span>
+    <section class="panel" aria-label="Lichess puzzle display test">
+      <div class="panel-head">
+        <div><p class="eyebrow">LICHESS PUZZLE</p><h2 id="puzzle-title">Waiting for a puzzle</h2></div>
+        <span class="rating" id="rating">RATING —</span>
       </div>
 
-      <div class="puzzle-meta" id="puzzle-meta" hidden>
-        <span class="rating-pill" id="rating-pill">RATING —</span>
-        <span class="puzzle-id" id="puzzle-id"></span>
+      <div class="board-frame" id="board-frame" hidden>
+        <div class="board" id="board" role="grid" aria-label="Puzzle chessboard"></div>
       </div>
-
-      <div class="board-wrap" id="board-wrap" hidden>
-        <div class="board" id="board" role="group" aria-label="Chessboard"></div>
-      </div>
-
-      <div class="promotion-choices" id="promotion-choices" hidden aria-label="Choose promotion piece"></div>
 
       <div class="turn-row" id="turn-row" hidden>
         <span id="turn-label">White to move</span>
-        <span id="move-label">Mate in 1</span>
+        <span id="orientation-label">White at bottom</span>
       </div>
 
-      <div class="empty-state" id="empty-state">
-        <div class="empty-knight">♞</div>
-        <h2>Ready when you are</h2>
-        <p>Start the challenge to fetch your first verified Lichess Mate in 1 puzzle.</p>
+      <div class="placeholder" id="placeholder">
+        <div class="knight">♞</div>
+        <h2>Ready to load</h2>
+        <p>Tap the button to request one public Lichess Mate in 1 puzzle.</p>
       </div>
 
       <div class="status" id="status" role="status" aria-live="polite">
-        <span class="status-dot"></span>
-        <span id="status-text">Press Start to load your first puzzle.</span>
+        <span class="dot"></span><span id="status-text">No puzzle loaded yet.</span>
       </div>
 
-      <div class="actions">
-        <button class="primary-button" id="start-button" type="button">Start 100-puzzle challenge</button>
-        <button class="secondary-button" id="next-button" type="button" hidden disabled>Load next puzzle</button>
+      <div class="details" id="details" hidden>
+        <div><span>Puzzle ID</span><strong id="puzzle-id">—</strong></div>
+        <div><span>Position source</span><strong id="position-source">—</strong></div>
+        <div><span>FEN shown</span><code id="fen-text">—</code></div>
       </div>
 
-      <p class="small-note" id="challenge-note">Your solved puzzle IDs are saved in this browser. No Python, account or installation required. Internet connection required.</p>
+      <button class="primary" id="load-button" type="button">Load Lichess Mate in 1 puzzle</button>
+      <p class="note">Display-only build. No answer validation or automatic moves are performed. Requires an internet connection.</p>
     </section>
 
-    <footer class="footer">
-      <p>ChessMind AI · Open-source chess practice</p>
-      <p>Puzzles provided by <a href="https://lichess.org" target="_blank" rel="noopener noreferrer">Lichess</a> · <a href="https://database.lichess.org/" target="_blank" rel="noopener noreferrer">Public puzzle database</a></p>
-    </footer>
+    <footer>ChessMind AI · Public puzzle data from <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>.</footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

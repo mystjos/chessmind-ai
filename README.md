@@ -1,19 +1,21 @@
-# ChessMind AI v0.4.0 — Mate in 1 Challenge
+# ChessMind AI v0.5.0 — Puzzle Display Test
 
-A minimal browser-only chess puzzle trainer focused exclusively on solving 100 unique Mate in 1 puzzles from the public Lichess puzzle API.
+This release deliberately focuses on one task: fetching one public Lichess Mate in 1 puzzle and displaying the correct board position.
 
-## Files
-- `index.html` — single-page app structure
-- `styles.css` — responsive dark interface and chessboard
-- `app.js` — Lichess integration, position reconstruction, move validation and progress tracking
+## What this version does
 
-## Run
-No Python, Node.js or build step is required. Open `index.html` through a static web server, or publish the repository with GitHub Pages.
+- Fetches a puzzle from `https://lichess.org/api/puzzle/next?angle=mateIn1`.
+- Reconstructs the displayed position by replaying the source game's PGN up to the puzzle's setup move (`lastMove`), locating that move near `initialPly`.
+- Falls back to the published puzzle FEN + `lastMove` convention if PGN reconstruction is unavailable.
+- Displays the position, side to move, rating, puzzle ID and resulting FEN.
+- Does **not** read `puzzle.solution`, validate a move, allow moves, or update challenge progress.
 
-## Lichess puzzle handling
-The Lichess puzzle FEN is the position before the opponent's setup move. The app applies `puzzle.lastMove` once to create the position shown to the solver. It validates `puzzle.solution[0]` on a separate temporary chess game, without changing the displayed game. The player's move is only applied after the player selects it on the board.
+## Deploy on GitHub Pages
 
-Puzzles are fetched from `https://lichess.org/api/puzzle/next?angle=mateIn1`. Solved puzzle IDs are saved in browser local storage.
+Upload and replace `index.html`, `styles.css`, `app.js`, and `README.md` in the repository root. Keep the existing `LICENSE` file. Commit to `main`.
 
-## Attribution
-Puzzle data is provided by Lichess. See https://database.lichess.org/ and https://lichess.org/api/.
+## Important testing note
+
+The source code is syntax-checked, but the live Lichess endpoint could not be called from the build environment. Confirm that the displayed board matches the corresponding Lichess puzzle before implementing move validation or the 100-puzzle challenge.
+
+Puzzle data is provided by Lichess. See https://lichess.org/api and https://database.lichess.org/.
