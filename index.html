@@ -4,31 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="ChessMind AI puzzle display test using public Lichess Mate in 1 puzzles.">
-  <title>ChessMind AI v0.5.0 — Puzzle Display Test</title>
+  <meta name="description" content="Solve 100 different Mate in 1 chess puzzles from Lichess.">
+  <title>ChessMind AI v0.6.0 — 100 Mate in 1 Challenge</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./"><span class="brand-icon">♞</span><span>ChessMind <b>AI</b></span></a>
-      <span class="version">v0.5.0</span>
+      <span class="version">v0.6.0</span>
     </header>
 
     <section class="intro">
-      <p class="eyebrow">DISPLAY TEST · STEP 1</p>
-      <h1>Load a real chess puzzle.</h1>
-      <p>For now, ChessMind only fetches a Lichess puzzle and displays its exact position. It does not check answers, move pieces, or update challenge scores.</p>
+      <p class="eyebrow">100-PUZZLE CHALLENGE</p>
+      <h1>Find checkmate in one move.</h1>
+      <p>Solve 100 different Mate in 1 puzzles. Select a piece, choose its destination, and move on automatically when you checkmate.</p>
     </section>
 
-    <section class="panel" aria-label="Lichess puzzle display test">
+    <section class="progress-panel" aria-label="Challenge progress">
+      <div class="progress-head">
+        <div><p class="eyebrow">YOUR PROGRESS</p><p class="progress-count"><strong id="solved-count">0</strong><span>/ 100 solved</span></p></div>
+        <div class="progress-percent" id="progress-percent">0%</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <p class="progress-note" id="progress-note">Your solved puzzle IDs are saved in this browser.</p>
+    </section>
+
+    <section class="panel" aria-label="Mate in 1 puzzle">
       <div class="panel-head">
-        <div><p class="eyebrow">LICHESS PUZZLE</p><h2 id="puzzle-title">Waiting for a puzzle</h2></div>
+        <div><p class="eyebrow">PUZZLE TRAINER</p><h2 id="puzzle-title">Ready for your first puzzle</h2></div>
         <span class="rating" id="rating">RATING —</span>
       </div>
 
       <div class="board-frame" id="board-frame" hidden>
-        <div class="board" id="board" role="grid" aria-label="Puzzle chessboard"></div>
+        <div class="board" id="board" role="grid" aria-label="Interactive chessboard"></div>
       </div>
 
       <div class="turn-row" id="turn-row" hidden>
@@ -38,25 +47,25 @@
 
       <div class="placeholder" id="placeholder">
         <div class="knight">♞</div>
-        <h2>Ready to load</h2>
-        <p>Tap the button to request one public Lichess Mate in 1 puzzle.</p>
+        <h2 id="placeholder-title">Ready to begin?</h2>
+        <p id="placeholder-text">Start the challenge to load your first public Lichess Mate in 1 puzzle.</p>
       </div>
 
       <div class="status" id="status" role="status" aria-live="polite">
-        <span class="dot"></span><span id="status-text">No puzzle loaded yet.</span>
+        <span class="dot"></span><span id="status-text">Your challenge has not started.</span>
       </div>
 
-      <div class="details" id="details" hidden>
-        <div><span>Puzzle ID</span><strong id="puzzle-id">—</strong></div>
-        <div><span>Position source</span><strong id="position-source">—</strong></div>
-        <div><span>FEN shown</span><code id="fen-text">—</code></div>
+      <div class="puzzle-meta" id="puzzle-meta" hidden>
+        <span>Puzzle <strong id="puzzle-number">1</strong> of 100</span>
+        <span>ID <strong id="puzzle-id">—</strong></span>
       </div>
 
-      <button class="primary" id="load-button" type="button">Load Lichess Mate in 1 puzzle</button>
-      <p class="note">Display-only build. No answer validation or automatic moves are performed. Requires an internet connection.</p>
+      <button class="primary" id="start-button" type="button">Start 100-puzzle challenge</button>
+      <button class="secondary" id="reset-button" type="button">Reset progress</button>
+      <p class="note">Tap one of your pieces, then tap a highlighted legal destination. Correct checkmate advances automatically. An internet connection is required.</p>
     </section>
 
-    <footer>ChessMind AI · Public puzzle data from <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>.</footer>
+    <footer>ChessMind AI · Puzzle data from <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>.</footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

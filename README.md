@@ -1,24 +1,23 @@
-# ChessMind AI v0.5.1 — Puzzle Display Test — Equal Square Board
+# ChessMind AI v0.6.0 — 100 Mate in 1 Challenge
 
-This release deliberately focuses on one task: fetching one public Lichess Mate in 1 puzzle and displaying the correct board position.
+A browser-only chess puzzle challenge using public Lichess puzzle data and chess.js.
 
-## What this version does
+## Files
+- `index.html` — challenge page
+- `styles.css` — responsive styling and equal-square board
+- `app.js` — Lichess loading, PGN position reconstruction, legal move selection, checkmate detection, auto-advance, and local progress storage
 
-- Fetches a puzzle from `https://lichess.org/api/puzzle/next?angle=mateIn1`.
-- Reconstructs the displayed position by replaying the source game's PGN up to the puzzle's setup move (`lastMove`), locating that move near `initialPly`.
-- Falls back to the published puzzle FEN + `lastMove` convention if PGN reconstruction is unavailable.
-- Displays the position, side to move, rating, puzzle ID and resulting FEN.
-- Does **not** read `puzzle.solution`, validate a move, allow moves, or update challenge progress.
+## How to play
+1. Open the GitHub Pages site.
+2. Press **Start 100-puzzle challenge**.
+3. Tap one of your side-to-move pieces.
+4. Tap a highlighted legal destination square.
+5. A move is accepted when chess.js confirms checkmate. The next puzzle loads automatically after 1.2 seconds.
 
-## Deploy on GitHub Pages
+Progress is stored in browser localStorage under `chessmind-mate-in-1-v060-solved`.
 
-Upload and replace `index.html`, `styles.css`, `app.js`, and `README.md` in the repository root. Keep the existing `LICENSE` file. Commit to `main`.
+## Deployment
+Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the repository root and commit to `main`. Keep the existing LICENSE file.
 
 ## Important testing note
-
-The source code is syntax-checked, but the live Lichess endpoint could not be called from the build environment. Confirm that the displayed board matches the corresponding Lichess puzzle before implementing move validation or the 100-puzzle challenge.
-
-Puzzle data is provided by Lichess. See https://lichess.org/api and https://database.lichess.org/.
-
-
-Board layout fix: explicitly defines eight equal-height grid rows as well as eight equal-width columns, ensuring all 64 squares have identical dimensions.
+The app uses the Lichess `/api/puzzle/next?angle=mateIn1` endpoint. The app's puzzle position is reconstructed by replaying the source PGN through the puzzle's `lastMove`; a FEN + lastMove fallback is included. The solution array is not used to build or play the board. A player's move is accepted only if it is legal and produces checkmate. The app should be tested in a browser with network access to Lichess and the jsDelivr chess.js module.
