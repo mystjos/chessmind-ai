@@ -317,7 +317,7 @@ function onPuzzleSolved(move) {
     return;
   }
   setStartButton('Loading next puzzle…', true);
-  advanceTimer = setTimeout(() => loadNextPuzzle(), 1200);
+  advanceTimer = setTimeout(() => loadNextPuzzle(), 5000);
 }
 async function startChallenge() {
   if (loading || solvedIds.length >= TARGET) return;
