@@ -30,3 +30,7 @@ footer strong { color: var(--accent); }
   .release-heading { align-items: flex-start; }
   .release-list li { grid-template-columns: 66px 1fr; }
 }
+
+
+/* v0.3.0 Mate in 1 challenge */
+.mate-challenge{background:#a3e6350c;border:1px solid #a3e63535;border-radius:12px;padding:13px}.challenge-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px}.challenge-top strong{color:var(--text)}#mateProgressText{color:var(--accent);font-weight:800;white-space:nowrap}.challenge-track{height:7px;background:#26344c;border-radius:20px;overflow:hidden;margin-top:10px}.challenge-track div{height:100%;width:0;background:var(--accent);transition:width .25s}.mate-challenge p{font-size:11px;color:var(--muted);margin:9px 0 0}.challenge-complete{color:var(--accent)!important;font-weight:800}

@@ -21,6 +21,13 @@ let hints = 0;
 let moveHistory = [];
 let loadingPuzzle = false;
 const seenPuzzleIds = new Set();
+const MATE_TARGET = 100;
+const MATE_STORAGE_KEY = 'chessmind-mate-in-1-solved-v1';
+let mateMode = false;
+let mateSolvedIds = loadMateSolvedIds();
+function loadMateSolvedIds() { try { const v=JSON.parse(localStorage.getItem(MATE_STORAGE_KEY)||'[]'); return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]; } catch { return []; } }
+function saveMateSolvedIds() { try { localStorage.setItem(MATE_STORAGE_KEY, JSON.stringify(mateSolvedIds)); } catch {} }
+function updateMateProgress() { const n=Math.min(mateSolvedIds.length,MATE_TARGET); $('mateProgressText').textContent=`${n} / ${MATE_TARGET} solved`; $('mateProgressFill').style.width=`${n/MATE_TARGET*100}%`; $('mateChallengeNote').textContent=n>=MATE_TARGET?'Challenge complete! You solved 100 unique Mate in 1 puzzles.':'Solve 100 different one-move checkmates. Your progress is saved on this device.'; if(n>=MATE_TARGET) $('mateChallengeNote').classList.add('challenge-complete'); }
 
 function squareName(file, rank) { return 'abcdefgh'[file] + (8-rank); }
 function render() {
@@ -79,7 +86,12 @@ function makePlayerMove(move) {
   }
   solutionIndex++;
   if (solutionIndex >= puzzle.solution.length) {
-    solved=true; attempts++; correct++; setStatus('Excellent! Puzzle solved.','good'); updateScore(); render(); return;
+    if (mateMode && !game.isCheckmate()) {
+      game.undo(); solutionIndex--; setStatus('That move does not deliver checkmate. Try again.','bad'); render(); return;
+    }
+    solved=true; attempts++; correct++;
+    if (mateMode && puzzle.id && !mateSolvedIds.includes(puzzle.id)) { mateSolvedIds.push(puzzle.id); saveMateSolvedIds(); updateMateProgress(); }
+    setStatus(mateMode ? `Checkmate! Puzzle solved · ${mateSolvedIds.length}/${MATE_TARGET}` : 'Excellent! Puzzle solved.','good'); updateScore(); render(); return;
   }
   // Lichess solution lines alternate between the player's move and the forced reply.
   const reply = puzzle.solution[solutionIndex];
@@ -103,7 +115,7 @@ function formatTheme(theme) {
 }
 
 function resetPuzzle(data) {
-  puzzle=data; game=new Chess(data.fen); solutionIndex=0; selected=null; solved=false; revealed=false; moveHistory=[];
+  mateMode=false; puzzle=data; game=new Chess(data.fen); solutionIndex=0; selected=null; solved=false; revealed=false; moveHistory=[];
   $('puzzleTitle').textContent=data.title || 'Lichess puzzle';
   $('ratingPill').textContent=data.rating ? `${data.rating} RATING` : 'PUZZLE';
   $('themeText').textContent=(data.themes||['Tactics']).slice(0,2).map(formatTheme).join(', ');
@@ -162,6 +174,49 @@ async function loadNextPuzzle() {
   const label = theme === 'any' ? 'Random Lichess puzzle' : `${formatTheme(theme)} puzzle`;
   await fetchLichessPuzzle(url.toString(), label);
 }
+function prepareMateInOne(data) {
+  // Lichess FEN is the position before the opponent's setup move. The first
+  // UCI move is played automatically; the second must be the player's mate.
+  if (!Array.isArray(data.solution) || data.solution.length !== 2) return null;
+  const test = new Chess(data.fen);
+  const applyUci = (chess, u) => chess.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});
+  try {
+    if (!applyUci(test, data.solution[0])) return null;
+    const matingMove = applyUci(test, data.solution[1]);
+    if (!matingMove || !test.isCheckmate()) return null;
+  } catch { return null; }
+  const live = new Chess(data.fen);
+  if (!applyUci(live, data.solution[0])) return null;
+  return live;
+}
+async function loadMateInOne() {
+  if (loadingPuzzle) return;
+  if (mateSolvedIds.length >= MATE_TARGET) { setStatus('You have completed all 100 Mate in 1 puzzles!','good'); return; }
+  loadingPuzzle=true; $('mateChallengeBtn').disabled=true; $('nextBtn').disabled=true;
+  setStatus('Finding a new, verified Mate in 1 puzzle on Lichess…');
+  try {
+    // The API returns random puzzles matching the mateIn1 theme. Retry duplicates
+    // because the public endpoint does not provide a sequential database cursor.
+    let accepted=null; let prepared=null;
+    for (let attempt=0; attempt<15; attempt++) {
+      const response=await fetch('https://lichess.org/api/puzzle/next?angle=mateIn1',{headers:{'Accept':'application/json'},cache:'no-store'});
+      if (!response.ok) throw new Error(`Lichess returned HTTP ${response.status}`);
+      const raw=await response.json(); const candidate=normaliseLichessPuzzle(raw);
+      if (!candidate.id || mateSolvedIds.includes(candidate.id) || seenPuzzleIds.has(candidate.id)) continue;
+      if (!(candidate.themes||[]).includes('mateIn1')) continue;
+      const board=prepareMateInOne(candidate); if (!board) continue;
+      accepted=candidate; prepared=board; break;
+    }
+    if (!accepted) throw new Error('Could not find a new valid puzzle after several attempts. Please try again.');
+    seenPuzzleIds.add(accepted.id); puzzle=accepted; game=prepared; solutionIndex=1; selected=null; solved=false; revealed=false; moveHistory=[]; mateMode=true;
+    $('puzzleTitle').textContent=`Mate in 1 · ${accepted.id}`; $('ratingPill').textContent=`${accepted.rating} RATING`;
+    $('themeText').textContent='Mate in 1'; $('difficultyText').textContent=accepted.rating<1200?'Beginner':accepted.rating<1800?'Intermediate':'Advanced';
+    $('sourceLink').href=accepted.source; $('hintBtn').disabled=false; $('solutionBtn').disabled=false;
+    setStatus('White/Black to move: find the checkmating move.','good'); render();
+  } catch(error) { setStatus(`Mate in 1 loading failed: ${error.message}`,'bad'); }
+  finally { loadingPuzzle=false; $('mateChallengeBtn').disabled=false; $('nextBtn').disabled=false; updateMateProgress(); }
+}
+
 function showHint() {
   if (solved || revealed) return;
   hints++;
@@ -173,12 +228,14 @@ function showHint() {
 function showSolution() {
   if (solved || revealed) return;
   revealed=true; attempts++;
-  setStatus(`Solution: ${puzzle.solution.join(' → ')}. Load another puzzle to continue.`);
+  const visibleLine = mateMode ? puzzle.solution.slice(solutionIndex) : puzzle.solution;
+  setStatus(`Solution: ${visibleLine.join(' → ')}. Load another puzzle to continue.`);
   updateScore(); $('solutionBtn').disabled=true; render();
 }
 $('dailyBtn').addEventListener('click',loadDaily);
+$('mateChallengeBtn').addEventListener('click',loadMateInOne);
 $('sampleBtn').addEventListener('click',()=>resetPuzzle(sample));
 $('hintBtn').addEventListener('click',showHint);
 $('solutionBtn').addEventListener('click',showSolution);
 $('nextBtn').addEventListener('click',loadNextPuzzle);
-resetPuzzle(sample); updateScore();
+resetPuzzle(sample); updateScore(); updateMateProgress();

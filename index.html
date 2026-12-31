@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ChessMind AI — an open-source chess puzzle trainer powered by public Lichess puzzles.">
   <meta name="theme-color" content="#111827">
-  <title>ChessMind AI v0.2.2 — Chess Puzzle Trainer</title>
+  <title>ChessMind AI v0.3.0 — Mate in 1 Challenge</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span><span class="version-pill" aria-label="Application version 0.2.2">v0.2.2</span></a>
+    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span><span class="version-pill" aria-label="Application version 0.3.0">v0.3.0</span></a>
     <nav><a href="#trainer">Puzzle trainer</a><a href="#about">About</a><a href="#releases">Releases</a><a href="https://github.com/mystjos/chessmind-ai" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
   </header>
 
@@ -18,12 +18,13 @@
     <section class="intro">
       <div class="eyebrow">OPEN-SOURCE CHESS TRAINING</div>
       <h1>Train your tactical vision.</h1>
-      <p>Practice public chess puzzles, learn the tactical themes, and track your progress. This is the first browser-only prototype of ChessMind AI.</p>
+      <p>Train with 100 unique Mate in 1 puzzles from the public Lichess puzzle service. Find the one move that checkmates, get instant feedback, and track your challenge progress.</p>
       <div class="intro-actions">
-        <button id="dailyBtn" class="button primary">Load Lichess daily puzzle</button>
-        <button id="sampleBtn" class="button secondary">Try sample puzzle</button>
+        <button id="mateChallengeBtn" class="button primary">Start 100 Mate in 1 challenge</button>
+        <button id="dailyBtn" class="button secondary">Load Lichess daily puzzle</button>
+        <button id="sampleBtn" class="button ghost">Try sample puzzle</button>
       </div>
-      <p class="small-note">No account or Python installation required. Lichess puzzle loading requires an internet connection.</p>
+      <p class="small-note">100 distinct Lichess Mate in 1 puzzles are fetched online as you play. No Python or account required. An internet connection is needed.</p>
     </section>
 
     <section class="trainer-card">
@@ -38,6 +39,7 @@
         </div>
         <aside class="side-panel">
           <div class="status-box" aria-live="polite"><span class="status-dot"></span><span id="statusText">Find the best move.</span></div>
+          <section class="mate-challenge" aria-label="Mate in one challenge progress"><div class="challenge-top"><strong>100 Mate in 1 challenge</strong><span id="mateProgressText">0 / 100 solved</span></div><div class="challenge-track"><div id="mateProgressFill"></div></div><p id="mateChallengeNote">Solve 100 different one-move checkmates. Your progress is saved on this device.</p></section>
           <div class="meta-grid">
             <div><span class="meta-label">THEME</span><strong id="themeText">Fork</strong></div>
             <div><span class="meta-label">DIFFICULTY</span><strong id="difficultyText">Beginner</strong></div>
@@ -73,8 +75,9 @@
     </section>
 
     <section class="release-card" id="releases" aria-labelledby="releaseTitle">
-      <div class="release-heading"><div><div class="eyebrow">PROJECT VERSION</div><h2 id="releaseTitle">Release history</h2></div><span class="version-pill large-version">CURRENT · v0.2.2</span></div>
+      <div class="release-heading"><div><div class="eyebrow">PROJECT VERSION</div><h2 id="releaseTitle">Release history</h2></div><span class="version-pill large-version">CURRENT · v0.3.0</span></div>
       <ol class="release-list">
+        <li><strong>v0.3.0</strong><span>100-puzzle Mate in 1 challenge with legal checkmate validation and saved progress.</span></li>
         <li><strong>v0.2.2</strong><span>Visible version badge in the header, About section, browser title and release history.</span></li>
         <li><strong>v0.2.1</strong><span>Eight selectable Lichess tactical themes.</span></li>
         <li><strong>v0.2</strong><span>Lichess puzzle API integration and puzzle metadata.</span></li>
@@ -83,7 +86,7 @@
       <p class="release-source">See the <a href="https://github.com/mystjos/chessmind-ai/commits/main/" target="_blank" rel="noreferrer">GitHub commit history ↗</a> for source changes.</p>
     </section>
 
-    <footer><span>ChessMind AI · <strong>v0.2.2</strong> · Version and release history</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
+    <footer><span>ChessMind AI · <strong>v0.3.0</strong> · 100 Mate in 1 challenge</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
   </main>
   <script type="module" src="app.js"></script>
 </body>

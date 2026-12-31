@@ -1,6 +1,6 @@
 # ChessMind AI
 
-**Current release: v0.2.2**
+**Current release: v0.3.0**
 
 An open-source, browser-based chess puzzle trainer. No Python installation or server is required to run the static website.
 
@@ -8,20 +8,23 @@ An open-source, browser-based chess puzzle trainer. No Python installation or se
 
 https://mystjos.github.io/chessmind-ai/
 
-## Features in v0.2.2
+## Features in v0.3.0
 
-- Persistent version badge in the site header and footer.
-- Release history section showing v0.1, v0.2, v0.2.1 and v0.2.2.
-- Direct link to the GitHub commit history.
+- Dedicated 100-puzzle Mate in 1 challenge using the Lichess puzzle API.
+- Requests puzzles tagged `mateIn1` and checks that the supplied solution really ends in checkmate.
+- Automatically plays the setup move from the Lichess puzzle line so the player sees the position they must solve.
+- Tracks 100 distinct solved puzzle IDs in browser local storage, across reloads on the same browser/device.
+- Displays challenge progress and the current version in the header, release history and footer.
 
-## Features retained from v0.2.1
+## Features retained from earlier releases
 
-- Interactive chessboard and move validation using chess.js.
+- Interactive chessboard and legal move validation using chess.js.
 - Load the Lichess daily puzzle.
-- Request a new Lichess puzzle filtered by one of eight popular themes: fork, pin, checkmate, sacrifice, discovered attack, deflection, endgame, or hanging piece.
-- See the app version (v0.2.1) in the header and footer.
+- Request puzzles by tactical theme: fork, pin, checkmate, sacrifice, discovered attack, deflection, endgame, or hanging piece.
 - Show hints and solutions.
-- Basic in-session solve statistics.
+- Basic session solve statistics.
+
+**Puzzle availability:** The 100-puzzle challenge fetches puzzles online as you play; it is not a bundled offline collection of 100 positions. The public Lichess endpoint is random, so duplicate results are skipped and a retry may occasionally be needed. Progress is stored locally in the browser and is not synced between devices.
 
 ## Run locally
 
