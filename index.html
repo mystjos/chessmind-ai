@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ChessMind AI — an open-source chess puzzle trainer powered by public Lichess puzzles.">
+  <meta name="theme-color" content="#111827">
+  <title>ChessMind AI — Chess Puzzle Trainer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="ChessMind AI home"><span class="brand-mark">♞</span><span>ChessMind <em>AI</em></span></a>
+    <nav><a href="#trainer">Puzzle trainer</a><a href="#about">About</a><a href="https://github.com/" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+  </header>
+
+  <main class="layout" id="trainer">
+    <section class="intro">
+      <div class="eyebrow">OPEN-SOURCE CHESS TRAINING</div>
+      <h1>Train your tactical vision.</h1>
+      <p>Practice public chess puzzles, learn the tactical themes, and track your progress. This is the first browser-only prototype of ChessMind AI.</p>
+      <div class="intro-actions">
+        <button id="dailyBtn" class="button primary">Load Lichess daily puzzle</button>
+        <button id="sampleBtn" class="button secondary">Try sample puzzle</button>
+      </div>
+      <p class="small-note">No account or Python installation required. Lichess puzzle loading requires an internet connection.</p>
+    </section>
+
+    <section class="trainer-card">
+      <div class="trainer-head">
+        <div><div class="eyebrow">PUZZLE TRAINER</div><h2 id="puzzleTitle">Sample puzzle</h2></div>
+        <div class="rating-pill" id="ratingPill">DEMO</div>
+      </div>
+      <div class="game-area">
+        <div class="board-wrap">
+          <div class="board-coordinates" id="board" role="grid" aria-label="Chessboard"></div>
+          <div class="board-footer"><span id="turnLabel">White to move</span><span id="moveCounter">Puzzle 1</span></div>
+        </div>
+        <aside class="side-panel">
+          <div class="status-box" aria-live="polite"><span class="status-dot"></span><span id="statusText">Find the best move.</span></div>
+          <div class="meta-grid">
+            <div><span class="meta-label">THEME</span><strong id="themeText">Fork</strong></div>
+            <div><span class="meta-label">DIFFICULTY</span><strong id="difficultyText">Beginner</strong></div>
+          </div>
+          <div class="side-actions">
+            <button id="hintBtn" class="button secondary full">Show hint</button>
+            <button id="solutionBtn" class="button ghost full">Show solution</button>
+            <button id="nextBtn" class="button primary full">Next puzzle →</button>
+          </div>
+          <div class="progress-box"><div class="progress-top"><span>Your session</span><strong id="scoreText">0 solved · 0 tried</strong></div><div class="progress-track"><div id="progressFill"></div></div><p class="small-note">Progress is stored only in this browser for this prototype.</p></div>
+          <a class="source-link" id="sourceLink" href="https://lichess.org/training" target="_blank" rel="noreferrer">Explore puzzles on Lichess ↗</a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="feature-row" id="about">
+      <article><span class="feature-icon">♟</span><h3>Practice</h3><p>Solve a puzzle on an interactive board and receive immediate feedback.</p></article>
+      <article><span class="feature-icon">⌕</span><h3>Discover</h3><p>Load the Lichess daily puzzle and explore its tactical theme.</p></article>
+      <article><span class="feature-icon">↗</span><h3>Improve</h3><p>Build a record of attempts. Later versions will add adaptive training and original puzzle generation.</p></article>
+    </section>
+
+    <footer><span>ChessMind AI · Early prototype</span><span>Chess rules and puzzle data are provided by their respective projects.</span></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
