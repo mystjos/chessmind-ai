@@ -285,28 +285,52 @@ function resetPuzzle(data) {
 
 function getPuzzleFen(data) {
   const p = data?.puzzle || data;
-  if (typeof p?.fen !== 'string' || !p.fen.trim()) {
-    throw new Error('Lichess response did not include the puzzle FEN.');
+  const gameData = data?.game || {};
+
+  // The official Lichess puzzle response provides the complete game PGN and
+  // puzzle.initialPly. Rebuild the exact position by replaying that many
+  // half-moves. Do not try to apply puzzle.lastMove to puzzle.fen: that is
+  // not a reliable representation of the official response and can produce
+  // illegal moves such as a8e8.
+  if (typeof gameData.pgn === 'string' && Number.isInteger(p?.initialPly)) {
+    const completeGame = new Chess();
+    completeGame.loadPgn(gameData.pgn);
+    const history = completeGame.history({ verbose: true });
+    if (p.initialPly < 0 || p.initialPly > history.length) {
+      throw new Error(`Invalid Lichess initialPly (${p.initialPly}) for ${history.length} PGN moves.`);
+    }
+
+    const position = new Chess();
+    for (const move of history.slice(0, p.initialPly)) {
+      const replayed = position.move({
+        from: move.from,
+        to: move.to,
+        promotion: move.promotion
+      });
+      if (!replayed) {
+        throw new Error('Could not reconstruct the Lichess puzzle position from its PGN.');
+      }
+    }
+    return position.fen();
   }
 
-  // Important: Lichess puzzle.fen is the position BEFORE the opponent's
-  // setup move. `lastMove` is that setup move in UCI notation. Apply it so
-  // the board shown to the learner is the actual puzzle position.
-  if (typeof p.lastMove !== 'string' || p.lastMove.length < 4) {
-    throw new Error('Lichess response did not include a valid puzzle lastMove.');
+  // Compatibility fallback for response formats that explicitly provide a
+  // puzzle FEN and a legal setup move.
+  if (typeof p?.fen === 'string' && p.fen.trim()) {
+    const position = new Chess(p.fen);
+    if (typeof p.lastMove === 'string' && p.lastMove.length >= 4) {
+      const uciMove = p.lastMove;
+      const played = position.move({
+        from: uciMove.slice(0, 2),
+        to: uciMove.slice(2, 4),
+        promotion: uciMove[4] || 'q'
+      });
+      if (!played) throw new Error(`Lichess setup move ${uciMove} is illegal in the supplied FEN.`);
+    }
+    return position.fen();
   }
 
-  const setup = new Chess(p.fen);
-  const uciMove = p.lastMove;
-  const played = setup.move({
-    from: uciMove.slice(0, 2),
-    to: uciMove.slice(2, 4),
-    promotion: uciMove[4] || 'q'
-  });
-  if (!played) {
-    throw new Error(`Could not apply Lichess setup move ${uciMove} to its FEN.`);
-  }
-  return setup.fen();
+  throw new Error('Lichess response did not include game.pgn and puzzle.initialPly.');
 }
 
 function normaliseLichessPuzzle(data) {
