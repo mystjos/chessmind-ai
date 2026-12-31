@@ -1,4 +1,4 @@
-# ChessMind AI v0.5.0 — Puzzle Display Test
+# ChessMind AI v0.5.1 — Puzzle Display Test — Equal Square Board
 
 This release deliberately focuses on one task: fetching one public Lichess Mate in 1 puzzle and displaying the correct board position.
 
@@ -19,3 +19,6 @@ Upload and replace `index.html`, `styles.css`, `app.js`, and `README.md` in the 
 The source code is syntax-checked, but the live Lichess endpoint could not be called from the build environment. Confirm that the displayed board matches the corresponding Lichess puzzle before implementing move validation or the 100-puzzle challenge.
 
 Puzzle data is provided by Lichess. See https://lichess.org/api and https://database.lichess.org/.
+
+
+Board layout fix: explicitly defines eight equal-height grid rows as well as eight equal-width columns, ensuring all 64 squares have identical dimensions.
