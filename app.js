@@ -85,16 +85,18 @@ function playUci(position, uci) {
 }
 
 /*
- * Lichess puzzle.fen is the position BEFORE the opponent's setup move.
- * puzzle.lastMove must be played once to create the position shown to the solver.
- * puzzle.solution[0] is the player's answer. It is validated on a COPY only;
- * the displayed game is never advanced by the answer during puzzle loading.
+ * IMPORTANT: For the public Lichess puzzle API, puzzle.fen is already the
+ * position presented to the solver, AFTER the opponent's setup move.
+ * puzzle.lastMove is descriptive metadata and MUST NOT be played again.
+ * (The downloadable puzzle database uses a different FEN convention.)
+ *
+ * puzzle.solution[0] is the player's answer. Validate it on a COPY only;
+ * never advance the displayed board during puzzle loading.
  */
 function preparePuzzle(apiData) {
   const puzzle = apiData?.puzzle;
   if (!puzzle || typeof puzzle.id !== 'string') throw new Error('Lichess response is missing the puzzle ID.');
   if (typeof puzzle.fen !== 'string' || !puzzle.fen.trim()) throw new Error('Lichess response is missing puzzle.fen.');
-  if (typeof puzzle.lastMove !== 'string') throw new Error('Lichess response is missing puzzle.lastMove.');
   if (!Array.isArray(puzzle.solution) || puzzle.solution.length !== 1) {
     throw new Error('This is not a one-move Mate in 1 puzzle.');
   }
@@ -102,13 +104,11 @@ function preparePuzzle(apiData) {
     throw new Error('Lichess returned a puzzle without the mateIn1 theme.');
   }
 
-  // Reconstruct the exact position the player must solve.
+  // The API FEN already includes puzzle.lastMove. Display it as-is.
   const displayedGame = new Chess(puzzle.fen);
-  playUci(displayedGame, puzzle.lastMove);
+  if (displayedGame.isGameOver()) throw new Error('The supplied puzzle position is already over; puzzle rejected.');
 
-  if (displayedGame.isGameOver()) throw new Error('The setup move ended the game; puzzle rejected.');
-
-  // Validate the answer on a separate temporary game. Never mutate displayedGame.
+  // Verify the one-move answer on a separate temporary game.
   const verificationGame = new Chess(displayedGame.fen());
   playUci(verificationGame, puzzle.solution[0]);
   if (!verificationGame.isCheckmate()) {
@@ -120,6 +120,7 @@ function preparePuzzle(apiData) {
     rating: Number.isFinite(puzzle.rating) ? puzzle.rating : null,
     themes: puzzle.themes,
     solution: puzzle.solution[0],
+    lastMove: typeof puzzle.lastMove === 'string' ? puzzle.lastMove : null,
     game: displayedGame,
     turn: displayedGame.turn()
   };
