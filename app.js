@@ -1,278 +1,351 @@
 import { Chess } from 'https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm';
 
 const $ = (id) => document.getElementById(id);
-const boardEl = $('board');
-const pieces = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-const sample = {
-  title: 'Checkmate in one', rating: 600, themes: ['mateIn1', 'checkmate'],
-  fen: '7k/8/5KQ1/8/8/8/8/8 w - - 0 1',
-  solution: ['g6g7'], source: 'https://lichess.org/training'
+const TARGET = 100;
+const STORAGE_KEY = 'chessmind-v040-mate1-solved';
+const API_URL = 'https://lichess.org/api/puzzle/next?angle=mateIn1';
+const PIECES = {
+  w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
+  b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' }
 };
 
-let game = new Chess();
-let puzzle = sample;
-let solutionIndex = 0;
-let selected = null;
-let solved = false;
-let revealed = false;
-let attempts = 0;
-let correct = 0;
-let hints = 0;
-let moveHistory = [];
-let loadingPuzzle = false;
-let mateMode = false;
+let game = null;
+let currentPuzzle = null;
+let selectedSquare = null;
+let loading = false;
+let challengeStarted = false;
+let solvedIds = loadSolvedIds();
+let sessionSeen = new Set();
 let autoAdvanceTimer = null;
-const seenPuzzleIds = new Set();
-const MATE_TARGET = 100;
-const MATE_STORAGE_KEY = 'chessmind-mate-in-1-solved-v1';
-let mateSolvedIds = loadMateSolvedIds();
+let pendingPromotionMoves = [];
+let puzzleSolved = false;
 
-function loadMateSolvedIds() {
+function loadSolvedIds() {
   try {
-    const value = JSON.parse(localStorage.getItem(MATE_STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value.filter(id => typeof id === 'string') : [];
-  } catch { return []; }
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
 }
-function saveMateSolvedIds() {
-  try { localStorage.setItem(MATE_STORAGE_KEY, JSON.stringify(mateSolvedIds)); } catch {}
+
+function saveSolvedIds() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(solvedIds));
+  } catch {
+    setStatus('Puzzle solved, but this browser could not save progress. Keep this tab open.', 'bad');
+  }
 }
-function updateMateProgress() {
-  const count = Math.min(mateSolvedIds.length, MATE_TARGET);
-  $('mateProgressText').textContent = `${count} / ${MATE_TARGET} solved`;
-  $('mateProgressFill').style.width = `${count / MATE_TARGET * 100}%`;
-  $('mateChallengeNote').textContent = count >= MATE_TARGET
-    ? 'Challenge complete! You solved 100 unique Mate in 1 puzzles.'
-    : 'Solve 100 different one-move checkmates. Your progress is saved on this device.';
-  $('mateChallengeNote').classList.toggle('challenge-complete', count >= MATE_TARGET);
+
+function updateProgress() {
+  const count = Math.min(solvedIds.length, TARGET);
+  const percent = Math.round((count / TARGET) * 100);
+  $('progress-text').innerHTML = `${count} <span>/ ${TARGET} solved</span>`;
+  $('progress-percent').textContent = `${percent}%`;
+  $('progress-fill').style.width = `${percent}%`;
+  $('progress-bar').setAttribute('aria-valuenow', String(count));
+  $('challenge-note').textContent = count >= TARGET
+    ? 'Challenge complete! You solved 100 different Mate in 1 puzzles.'
+    : 'Your solved puzzle IDs are saved in this browser. No Python, account or installation required. Internet connection required.';
+  $('start-button').textContent = count >= TARGET ? 'Challenge completed' : challengeStarted ? 'Challenge in progress' : 'Start 100-puzzle challenge';
+  $('start-button').disabled = count >= TARGET || loading || (challengeStarted && currentPuzzle !== null && !puzzleSolved);
 }
-function squareName(file, rank) { return 'abcdefgh'[file] + (8 - rank); }
-function render() {
-  boardEl.innerHTML = '';
-  const legal = selected ? game.moves({ square: selected, verbose: true }) : [];
-  const targets = new Map(legal.map(move => [move.to, move]));
-  game.board().forEach((row, rank) => row.forEach((piece, file) => {
-    const square = squareName(file, rank);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `square ${(rank + file) % 2 === 0 ? 'light' : 'dark'}`;
-    button.setAttribute('role', 'gridcell');
-    button.setAttribute('aria-label', `${square}${piece ? ' ' + (piece.color === 'w' ? 'white ' : 'black ') + piece.type : ''}`);
-    if (selected === square) button.classList.add('selected');
-    if (targets.has(square)) button.classList.add(targets.get(square).captured ? 'capture' : 'target');
-    if (piece) {
-      const span = document.createElement('span');
-      span.className = `piece ${piece.color === 'w' ? 'white' : 'black'}`;
-      span.textContent = pieces[piece.color === 'w' ? piece.type.toUpperCase() : piece.type];
-      button.append(span);
-    }
-    if (file === 0) {
-      const coord = document.createElement('span'); coord.className = 'coord rank'; coord.textContent = 8 - rank; button.append(coord);
-    }
-    if (rank === 7) {
-      const coord = document.createElement('span'); coord.className = 'coord file'; coord.textContent = 'abcdefgh'[file]; button.append(coord);
-    }
-    button.addEventListener('click', () => onSquare(square));
-    boardEl.append(button);
-  }));
-  $('turnLabel').textContent = game.turn() === 'w' ? 'White to move' : 'Black to move';
-  $('moveCounter').textContent = `Move ${game.moveNumber()}`;
-}
-function uci(move) { return move.from + move.to + (move.promotion || ''); }
+
 function setStatus(message, kind = 'normal') {
-  $('statusText').textContent = message;
-  const dot = document.querySelector('.status-dot');
-  if (dot) dot.style.background = kind === 'good' ? '#a3e635' : kind === 'bad' ? '#fb7185' : '#a3e635';
+  const status = $('status');
+  status.classList.toggle('good', kind === 'good');
+  status.classList.toggle('bad', kind === 'bad');
+  $('status-text').textContent = message;
 }
-function updateScore() {
-  $('scoreText').textContent = `${correct} solved · ${attempts} tried`;
-  $('progressFill').style.width = attempts ? `${Math.round(correct / attempts * 100)}%` : '0%';
+
+function setLoading(value) {
+  loading = value;
+  $('start-button').disabled = value || solvedIds.length >= TARGET;
+  $('next-button').disabled = value;
+  if (value) $('start-button').textContent = 'Loading puzzle…';
+  else updateProgress();
 }
-function onSquare(square) {
-  if (solved || revealed || loadingPuzzle) return;
-  const piece = game.get(square);
-  if (selected) {
-    const legalMoves = game.moves({ square: selected, verbose: true });
-    const target = legalMoves.find(move => move.to === square);
-    if (target) { makePlayerMove(target); return; }
+
+function uciToMove(uci) {
+  if (typeof uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+    throw new Error(`Invalid UCI move received: ${String(uci)}`);
   }
-  if (piece && piece.color === game.turn()) { selected = square; render(); return; }
-  selected = null; render();
+  return {
+    from: uci.slice(0, 2),
+    to: uci.slice(2, 4),
+    ...(uci[4] ? { promotion: uci[4] } : {})
+  };
 }
-function makePlayerMove(move) {
-  const played = game.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
-  selected = null;
-  if (!played) return;
-  moveHistory.push(played);
-  const expected = puzzle.solution[solutionIndex];
-  if (uci(played) !== expected) {
-    attempts++;
-    game.undo(); moveHistory.pop();
-    setStatus('Not quite. Try another move.', 'bad'); updateScore(); render(); return;
+
+function playUci(position, uci) {
+  const move = uciToMove(uci);
+  const played = position.move(move);
+  if (!played) throw new Error(`Move ${uci} is not legal in the reconstructed position.`);
+  return played;
+}
+
+/*
+ * Lichess puzzle.fen is the position BEFORE the opponent's setup move.
+ * puzzle.lastMove must be played once to create the position shown to the solver.
+ * puzzle.solution[0] is the player's answer. It is validated on a COPY only;
+ * the displayed game is never advanced by the answer during puzzle loading.
+ */
+function preparePuzzle(apiData) {
+  const puzzle = apiData?.puzzle;
+  if (!puzzle || typeof puzzle.id !== 'string') throw new Error('Lichess response is missing the puzzle ID.');
+  if (typeof puzzle.fen !== 'string' || !puzzle.fen.trim()) throw new Error('Lichess response is missing puzzle.fen.');
+  if (typeof puzzle.lastMove !== 'string') throw new Error('Lichess response is missing puzzle.lastMove.');
+  if (!Array.isArray(puzzle.solution) || puzzle.solution.length !== 1) {
+    throw new Error('This is not a one-move Mate in 1 puzzle.');
   }
-  solutionIndex++;
-  if (solutionIndex >= puzzle.solution.length) {
-    if (mateMode && !game.isCheckmate()) {
-      game.undo(); solutionIndex--; moveHistory.pop();
-      setStatus('That move does not deliver checkmate. Try again.', 'bad'); render(); return;
+  if (!Array.isArray(puzzle.themes) || !puzzle.themes.includes('mateIn1')) {
+    throw new Error('Lichess returned a puzzle without the mateIn1 theme.');
+  }
+
+  // Reconstruct the exact position the player must solve.
+  const displayedGame = new Chess(puzzle.fen);
+  playUci(displayedGame, puzzle.lastMove);
+
+  if (displayedGame.isGameOver()) throw new Error('The setup move ended the game; puzzle rejected.');
+
+  // Validate the answer on a separate temporary game. Never mutate displayedGame.
+  const verificationGame = new Chess(displayedGame.fen());
+  playUci(verificationGame, puzzle.solution[0]);
+  if (!verificationGame.isCheckmate()) {
+    throw new Error('The supplied solution does not produce checkmate in one; puzzle rejected.');
+  }
+
+  return {
+    id: puzzle.id,
+    rating: Number.isFinite(puzzle.rating) ? puzzle.rating : null,
+    themes: puzzle.themes,
+    solution: puzzle.solution[0],
+    game: displayedGame,
+    turn: displayedGame.turn()
+  };
+}
+
+async function fetchOnePuzzle() {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(API_URL, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (response.status === 429) throw new Error('Lichess rate-limited this request. Please wait about 60 seconds before retrying.');
+    if (!response.ok) throw new Error(`Lichess API returned HTTP ${response.status}.`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error('Lichess took too long to respond. Please retry.');
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+async function loadNextPuzzle() {
+  if (loading || solvedIds.length >= TARGET) return;
+  clearTimeout(autoAdvanceTimer);
+  setLoading(true);
+  currentPuzzle = null;
+  game = null;
+  selectedSquare = null;
+  pendingPromotionMoves = [];
+  puzzleSolved = false;
+  $('promotion-choices').hidden = true;
+  $('promotion-choices').replaceChildren();
+  $('board-wrap').hidden = true;
+  $('turn-row').hidden = true;
+  $('puzzle-meta').hidden = true;
+  $('empty-state').hidden = false;
+  setStatus('Fetching and verifying a new Lichess Mate in 1 puzzle…');
+
+  try {
+    // One request per user action: avoid rapid polling and respect Lichess rate limits.
+    const data = await fetchOnePuzzle();
+    const accepted = preparePuzzle(data);
+    if (solvedIds.includes(accepted.id) || sessionSeen.has(accepted.id)) {
+      throw new Error('Lichess returned a puzzle already solved or seen in this session. Tap Retry for another.');
     }
-    solved = true; attempts++; correct++;
-    if (mateMode && puzzle.id && !mateSolvedIds.includes(puzzle.id)) {
-      mateSolvedIds.push(puzzle.id); saveMateSolvedIds(); updateMateProgress();
-    }
-    updateScore(); render();
-    if (mateMode) {
-      const count = Math.min(mateSolvedIds.length, MATE_TARGET);
-      if (count >= MATE_TARGET) {
-        setStatus('🏆 Congratulations! You completed all 100 Mate in 1 puzzles!', 'good');
-      } else {
-        setStatus(`Checkmate! Puzzle solved · ${count}/${MATE_TARGET}. Next puzzle loading…`, 'good');
-        clearTimeout(autoAdvanceTimer);
-        autoAdvanceTimer = setTimeout(() => {
-          if (mateMode && solved && mateSolvedIds.length < MATE_TARGET) loadMateInOne();
-        }, 1200);
+
+    // Critical: assign the position AFTER lastMove. Do not play solution here.
+    currentPuzzle = accepted;
+    game = accepted.game;
+    selectedSquare = null;
+    pendingPromotionMoves = [];
+    puzzleSolved = false;
+    sessionSeen.add(accepted.id);
+    renderBoard();
+    $('empty-state').hidden = true;
+    $('board-wrap').hidden = false;
+    $('turn-row').hidden = false;
+    $('puzzle-meta').hidden = false;
+    $('rating-pill').textContent = accepted.rating === null ? 'RATING —' : `${accepted.rating} RATING`;
+    $('puzzle-id').textContent = `Puzzle ${accepted.id}`;
+    $('turn-label').textContent = accepted.turn === 'w' ? 'White to move' : 'Black to move';
+    $('move-label').textContent = 'Find checkmate in one';
+    $('next-button').hidden = true;
+    $('promotion-choices').hidden = true;
+    setStatus(`Puzzle loaded. ${accepted.turn === 'w' ? 'White' : 'Black'} to move. Find checkmate in one.`, 'good');
+  } catch (error) {
+    setStatus(`Puzzle loading failed: ${error.message}`, 'bad');
+    $('empty-state').hidden = false;
+    $('empty-state').querySelector('h2').textContent = 'Could not load a puzzle';
+    $('empty-state').querySelector('p').textContent = 'No move has been played. Tap Retry to request another puzzle.';
+    $('next-button').hidden = false;
+    $('next-button').textContent = 'Retry';
+  } finally {
+    setLoading(false);
+  }
+}
+
+function renderBoard() {
+  if (!game) return;
+  const board = $('board');
+  board.replaceChildren();
+  const rows = game.board();
+  const legalMoves = selectedSquare ? game.moves({ square: selectedSquare, verbose: true }) : [];
+  const destinations = new Map(legalMoves.map((move) => [move.to, move]));
+
+  rows.forEach((row, rankIndex) => {
+    row.forEach((piece, fileIndex) => {
+      const squareName = 'abcdefgh'[fileIndex] + String(8 - rankIndex);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `square ${(rankIndex + fileIndex) % 2 === 0 ? 'light' : 'dark'}`;
+      button.dataset.square = squareName;
+      button.setAttribute('aria-label', `${squareName}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`);
+      if (selectedSquare === squareName) button.classList.add('selected');
+      const targetMove = destinations.get(squareName);
+      if (targetMove) button.classList.add(targetMove.captured ? 'legal-capture' : 'legal-target');
+
+      if (piece) {
+        const span = document.createElement('span');
+        span.className = `piece ${piece.color === 'w' ? 'white' : 'black'}`;
+        span.textContent = PIECES[piece.color][piece.type];
+        button.append(span);
       }
-    } else {
-      setStatus('Excellent! Puzzle solved.', 'good');
+      if (fileIndex === 0) {
+        const rank = document.createElement('span');
+        rank.className = 'coord rank';
+        rank.textContent = String(8 - rankIndex);
+        button.append(rank);
+      }
+      if (rankIndex === 7) {
+        const file = document.createElement('span');
+        file.className = 'coord file';
+        file.textContent = 'abcdefgh'[fileIndex];
+        button.append(file);
+      }
+      button.addEventListener('click', () => onSquareClick(squareName));
+      board.append(button);
+    });
+  });
+}
+
+function onSquareClick(square) {
+  if (!game || !currentPuzzle || loading || game.isGameOver()) return;
+  const piece = game.get(square);
+
+  if (selectedSquare) {
+    const possible = game.moves({ square: selectedSquare, verbose: true });
+    const chosen = possible.find((move) => move.to === square);
+    if (chosen) {
+      const sameDestination = possible.filter((move) => move.to === square);
+      if (sameDestination.length > 1) {
+        showPromotionChoices(sameDestination);
+      } else {
+        submitMove(chosen);
+      }
+      return;
     }
+  }
+
+  if (piece && piece.color === game.turn()) {
+    selectedSquare = square;
+    renderBoard();
     return;
   }
-  const reply = puzzle.solution[solutionIndex];
-  const response = game.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] || 'q' });
-  if (!response) {
-    setStatus('Puzzle line could not be replayed. Please load another puzzle.', 'bad'); render(); return;
-  }
-  solutionIndex++;
-  if (solutionIndex >= puzzle.solution.length) {
-    solved = true; attempts++; correct++; setStatus('Excellent! Puzzle solved.', 'good'); updateScore(); render(); return;
-  }
-  setStatus('Good move. Find the next move.', 'good'); render();
-}
-function formatTheme(theme) {
-  const labels = {
-    fork: 'Fork', pin: 'Pin', mate: 'Checkmate', sacrifice: 'Sacrifice',
-    discoveredAttack: 'Discovered attack', deflection: 'Deflection', endgame: 'Endgame',
-    hangingPiece: 'Hanging piece', mateIn1: 'Mate in 1', mateIn2: 'Mate in 2',
-    crushing: 'Crushing', advantage: 'Advantage'
-  };
-  return labels[theme] || theme.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, char => char.toUpperCase());
-}
-function cancelAutoAdvance() { if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer); autoAdvanceTimer = null; }
-function resetPuzzle(data) {
-  cancelAutoAdvance();
-  mateMode = false; puzzle = data; game = new Chess(data.fen); solutionIndex = 0;
-  selected = null; solved = false; revealed = false; moveHistory = [];
-  $('puzzleTitle').textContent = data.title || 'Lichess puzzle';
-  $('ratingPill').textContent = data.rating ? `${data.rating} RATING` : 'PUZZLE';
-  $('themeText').textContent = (data.themes || ['Tactics']).slice(0, 2).map(formatTheme).join(', ');
-  $('difficultyText').textContent = data.rating ? (data.rating < 1200 ? 'Beginner' : data.rating < 1800 ? 'Intermediate' : 'Advanced') : 'Unrated';
-  $('sourceLink').href = data.source || 'https://lichess.org/training';
-  $('hintBtn').disabled = false; $('solutionBtn').disabled = false;
-  setStatus('Find the best move.'); render();
-}
-function applyUci(chess, uciMove) {
-  if (typeof uciMove !== 'string' || uciMove.length < 4) return null;
-  return chess.move({ from: uciMove.slice(0, 2), to: uciMove.slice(2, 4), promotion: uciMove[4] || 'q' });
-}
-function normaliseLichessPuzzle(data) {
-  const p = data?.puzzle || data;
-  if (!p?.fen || !Array.isArray(p.solution) || !p.solution.length || !p.lastMove) {
-    throw new Error('Lichess puzzle response is missing FEN, lastMove, or solution data.');
-  }
-  const id = p.id || p.puzzleId;
-  if (!id) throw new Error('Lichess did not provide a puzzle ID.');
-  // Lichess puzzle FEN is BEFORE the opponent's preceding move.
-  // Apply puzzle.lastMove to obtain the exact position shown to the solver.
-  const position = new Chess(p.fen);
-  const setupMove = applyUci(position, p.lastMove);
-  if (!setupMove) throw new Error(`Could not apply Lichess setup move ${p.lastMove} to its FEN.`);
-  return {
-    title: `Lichess puzzle · ${id}`, id, rating: p.rating,
-    themes: Array.isArray(p.themes) ? p.themes : [],
-    fen: position.fen(), solution: p.solution, lastMove: p.lastMove,
-    source: `https://lichess.org/training/${id}`
-  };
-}
-async function fetchLichessPuzzle(url, label) {
-  if (loadingPuzzle) return;
-  loadingPuzzle = true; $('dailyBtn').disabled = true; $('nextBtn').disabled = true;
-  setStatus(`Connecting to Lichess · ${label}…`);
-  try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-    if (!response.ok) throw new Error(`Lichess returned HTTP ${response.status}`);
-    const next = normaliseLichessPuzzle(await response.json());
-    if (next.id && seenPuzzleIds.has(next.id)) { setStatus('Lichess returned a puzzle already seen in this session. Tap Next puzzle again.'); return; }
-    if (next.id) seenPuzzleIds.add(next.id);
-    resetPuzzle(next); setStatus(`${label} loaded. Find the best move.`, 'good');
-  } catch (error) {
-    setStatus(`Could not load puzzle: ${error.message}. Check your connection or try again.`, 'bad');
-  } finally { loadingPuzzle = false; $('dailyBtn').disabled = false; $('nextBtn').disabled = false; }
-}
-async function loadDaily() { await fetchLichessPuzzle('https://lichess.org/api/puzzle/daily', 'Lichess daily puzzle'); }
-async function loadNextPuzzle() {
-  const theme = $('themeSelect').value;
-  const url = new URL('https://lichess.org/api/puzzle/next');
-  if (theme !== 'any') url.searchParams.set('angle', theme);
-  await fetchLichessPuzzle(url.toString(), theme === 'any' ? 'Random Lichess puzzle' : `${formatTheme(theme)} puzzle`);
-}
-function prepareMateInOne(data) {
-  if (!Array.isArray(data.solution) || data.solution.length !== 1) return null;
-  const test = new Chess(data.fen);
-  const matingMove = applyUci(test, data.solution[0]);
-  if (!matingMove || !test.isCheckmate()) return null;
-  return new Chess(data.fen);
-}
-async function loadMateInOne() {
-  if (loadingPuzzle) return;
-  cancelAutoAdvance();
-  if (mateSolvedIds.length >= MATE_TARGET) { setStatus('You have completed all 100 Mate in 1 puzzles!', 'good'); return; }
-  loadingPuzzle = true; $('mateChallengeBtn').disabled = true; $('nextBtn').disabled = true;
-  setStatus('Finding a new, verified Mate in 1 puzzle on Lichess…');
-  try {
-    let accepted = null; let prepared = null;
-    for (let attempt = 0; attempt < 20; attempt++) {
-      const response = await fetch('https://lichess.org/api/puzzle/next?angle=mateIn1', { headers: { Accept: 'application/json' }, cache: 'no-store' });
-      if (!response.ok) throw new Error(`Lichess returned HTTP ${response.status}`);
-      const candidate = normaliseLichessPuzzle(await response.json());
-      if (mateSolvedIds.includes(candidate.id) || seenPuzzleIds.has(candidate.id)) continue;
-      if (!candidate.themes.includes('mateIn1')) continue;
-      const board = prepareMateInOne(candidate);
-      if (!board) continue;
-      accepted = candidate; prepared = board; break;
-    }
-    if (!accepted) throw new Error('No new valid Mate in 1 puzzle found after 20 attempts. Please retry.');
-    seenPuzzleIds.add(accepted.id); puzzle = accepted; game = prepared; solutionIndex = 0;
-    selected = null; solved = false; revealed = false; moveHistory = []; mateMode = true;
-    $('puzzleTitle').textContent = `Mate in 1 · ${accepted.id}`;
-    $('ratingPill').textContent = `${accepted.rating} RATING`;
-    $('themeText').textContent = 'Mate in 1';
-    $('difficultyText').textContent = accepted.rating < 1200 ? 'Beginner' : accepted.rating < 1800 ? 'Intermediate' : 'Advanced';
-    $('sourceLink').href = accepted.source; $('hintBtn').disabled = false; $('solutionBtn').disabled = false;
-    setStatus('Find the one move that delivers checkmate.', 'good'); render();
-  } catch (error) {
-    setStatus(`Mate in 1 loading failed: ${error.message}`, 'bad');
-  } finally {
-    loadingPuzzle = false; $('mateChallengeBtn').disabled = false; $('nextBtn').disabled = false; updateMateProgress();
-  }
-}
-function showHint() {
-  if (solved || revealed) return;
-  hints++;
-  const move = puzzle.solution[solutionIndex];
-  if (!move) return;
-  setStatus(`Hint: look at the piece on ${move.slice(0, 2)}. Its target is ${move.slice(2, 4)}.`);
-}
-function showSolution() {
-  if (solved || revealed) return;
-  revealed = true; attempts++;
-  const visibleLine = mateMode ? puzzle.solution.slice(solutionIndex) : puzzle.solution;
-  setStatus(`Solution: ${visibleLine.join(' → ')}. Load another puzzle to continue.`);
-  updateScore(); $('solutionBtn').disabled = true; render();
+  selectedSquare = null;
+  renderBoard();
 }
 
-$('dailyBtn').addEventListener('click', loadDaily);
-$('mateChallengeBtn').addEventListener('click', loadMateInOne);
-$('sampleBtn').addEventListener('click', () => resetPuzzle(sample));
-$('hintBtn').addEventListener('click', showHint);
-$('solutionBtn').addEventListener('click', showSolution);
-$('nextBtn').addEventListener('click', loadNextPuzzle);
-resetPuzzle(sample); updateScore(); updateMateProgress();
+function showPromotionChoices(moves) {
+  pendingPromotionMoves = moves;
+  const wrap = $('promotion-choices');
+  wrap.replaceChildren();
+  const names = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
+  moves.forEach((move) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = names[move.promotion] || move.promotion;
+    button.addEventListener('click', () => {
+      wrap.hidden = true;
+      pendingPromotionMoves = [];
+      submitMove(move);
+    });
+    wrap.append(button);
+  });
+  wrap.hidden = false;
+}
+
+function submitMove(move) {
+  const expected = currentPuzzle.solution;
+  const playedUci = move.from + move.to + (move.promotion || '');
+  if (playedUci !== expected) {
+    selectedSquare = null;
+    setStatus('Not quite. That move is legal, but it does not solve this puzzle. Try again.', 'bad');
+    renderBoard();
+    return;
+  }
+
+  const played = game.move({ from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
+  selectedSquare = null;
+  pendingPromotionMoves = [];
+  $('promotion-choices').hidden = true;
+  if (!played || !game.isCheckmate()) {
+    if (played) game.undo();
+    setStatus('Move did not produce checkmate. Puzzle remains unchanged; try again.', 'bad');
+    renderBoard();
+    return;
+  }
+
+  puzzleSolved = true;
+  if (!solvedIds.includes(currentPuzzle.id)) {
+    solvedIds.push(currentPuzzle.id);
+    saveSolvedIds();
+  }
+  updateProgress();
+  renderBoard();
+  $('turn-label').textContent = 'Checkmate!';
+  $('move-label').textContent = 'Puzzle solved';
+
+  if (solvedIds.length >= TARGET) {
+    challengeStarted = false;
+    $('start-button').textContent = 'Challenge completed';
+    $('start-button').disabled = true;
+    setStatus('Outstanding! You completed all 100 unique Mate in 1 puzzles.', 'good');
+    return;
+  }
+
+  setStatus(`Correct — checkmate! ${solvedIds.length}/${TARGET}. Loading the next puzzle…`, 'good');
+  autoAdvanceTimer = window.setTimeout(() => {
+    if (challengeStarted && !loading && solvedIds.length < TARGET) loadNextPuzzle();
+  }, 1200);
+}
+
+function startChallenge() {
+  if (loading || solvedIds.length >= TARGET || (challengeStarted && currentPuzzle !== null && !puzzleSolved)) return;
+  challengeStarted = true;
+  loadNextPuzzle();
+}
+
+$('start-button').addEventListener('click', startChallenge);
+$('next-button').addEventListener('click', () => {
+  challengeStarted = true;
+  loadNextPuzzle();
+});
+updateProgress();
