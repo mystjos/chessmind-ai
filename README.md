@@ -15,3 +15,7 @@ Upload/replace `index.html`, `app.js`, `styles.css`, and `README.md` in the repo
 
 ## Notes
 The Lichess public API and an internet connection are required. The browser may need to allow JavaScript modules and requests to `lichess.org` and the selected CDN.
+
+
+## v0.6.3 timer fix
+After a correct checkmate, a single guarded 5-second timer is scheduled. Duplicate solve events or stale timers cannot trigger an immediate extra puzzle. The next puzzle loads once after the delay.

@@ -26,6 +26,7 @@ let legalMoves = [];
 let solvedIds = loadSolvedIds();
 let seenThisRun = new Set();
 let advanceTimer = null;
+let advanceScheduled = false;
 
 function loadSolvedIds() {
   try {
@@ -245,6 +246,12 @@ async function fetchPuzzle() {
 }
 async function loadNextPuzzle() {
   if (loading || solvedIds.length >= TARGET) return;
+  // A scheduled advance is consumed exactly once. Clear any stale timer.
+  if (advanceTimer !== null) {
+    clearTimeout(advanceTimer);
+    advanceTimer = null;
+  }
+  advanceScheduled = false;
   loading = true;
   clearSelection();
   setStartButton('Loading puzzle…', true);
@@ -302,7 +309,8 @@ async function loadNextPuzzle() {
   }
 }
 function onPuzzleSolved(move) {
-  if (!currentPuzzle || solvedIds.includes(currentPuzzle.id)) return;
+  // Ignore duplicate solve events and ensure only one next-puzzle timer exists.
+  if (!currentPuzzle || solvedIds.includes(currentPuzzle.id) || advanceScheduled) return;
   solvedIds.push(currentPuzzle.id);
   saveSolvedIds();
   updateProgress();
@@ -316,18 +324,32 @@ function onPuzzleSolved(move) {
     setStatus('Congratulations! You solved 100 different Mate in 1 puzzles.', 'success');
     return;
   }
-  setStartButton('Loading next puzzle…', true);
-  advanceTimer = setTimeout(() => loadNextPuzzle(), 5000);
+  setStartButton('Next puzzle in 5 seconds…', true);
+  advanceScheduled = true;
+  if (advanceTimer !== null) clearTimeout(advanceTimer);
+  advanceTimer = setTimeout(() => {
+    advanceTimer = null;
+    if (!active || loading || currentPuzzle) {
+      advanceScheduled = false;
+      return;
+    }
+    advanceScheduled = false;
+    loadNextPuzzle();
+  }, 5000);
 }
 async function startChallenge() {
   if (loading || solvedIds.length >= TARGET) return;
   active = true;
-  if (advanceTimer) clearTimeout(advanceTimer);
+  if (advanceTimer !== null) clearTimeout(advanceTimer);
+  advanceTimer = null;
+  advanceScheduled = false;
   await loadNextPuzzle();
 }
 function resetProgress() {
   if (!confirm('Reset all saved progress and start again from 0/100?')) return;
-  if (advanceTimer) clearTimeout(advanceTimer);
+  if (advanceTimer !== null) clearTimeout(advanceTimer);
+  advanceTimer = null;
+  advanceScheduled = false;
   solvedIds = [];
   seenThisRun.clear();
   active = false;
